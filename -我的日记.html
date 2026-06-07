@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📔 我的日记</title>
+  <style>
+    :root {
+      --bg: #fdf6ee;
+      --card: #ffffff;
+      --text: #3d2c1e;
+      --muted: #8b7355;
+      --accent: #d4956b;
+      --accent-hover: #c17d4f;
+      --border: #e8ded1;
+      --shadow: 0 2px 16px rgba(61,44,30,0.06);
+      --radius: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ===== 头部导航 ===== */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+    header .wrap {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header nav { display: flex; gap: 8px; }
+    header nav button {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    header nav button.active,
+    header nav button:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ===== 主体 ===== */
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* ===== 日记列表 ===== */
+    .diary-list { display: flex; flex-direction: column; gap: 12px; }
+    .diary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid transparent;
+    }
+    .diary-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(61,44,30,0.1);
+      border-color: var(--accent);
+    }
+    .diary-card .date {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .diary-card .title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .diary-card .preview {
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .diary-card .mood-tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      background: #fef3e4;
+      margin-top: 8px;
+    }
+
+    /* ===== 编辑面板 ===== */
+    .editor-panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .editor-panel input[type="text"],
+    .editor-panel textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fefcf9;
+    }
+    .editor-panel input:focus,
+    .editor-panel textarea:focus {
+      border-color: var(--accent);
+    }
+    .editor-panel textarea {
+      min-height: 220px;
+      resize: vertical;
+      line-height: 1.8;
+    }
+    .editor-panel .mood-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .editor-panel .mood-btn {
+      padding: 6px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .editor-panel .mood-btn.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-outline {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: #fff; color: #e07070; border: 1px solid #f0c0c0; }
+    .btn-danger:hover { background: #fff5f5; }
+    .btn-ai {
+      background: linear-gradient(135deg, #e8d5f5, #d5e8f5);
+      color: #5b3a7a;
+      border: 1px solid #c8b8d8;
+    }
+    .btn-ai:hover { opacity: 0.85; }
+
+    /* ===== AI 面板 ===== */
+    .ai-panel {
+      background: #faf8ff;
+      border: 1px solid #e0d8f0;
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 16px;
+      display: none;
+    }
+    .ai-panel.show { display: block; }
+    .ai-panel .ai-result {
+      margin-top: 12px;
+      padding: 14px;
+      background: #fff;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+      line-height: 1.8;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .ai-panel .loading {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ===== 空状态 ===== */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 4rem; margin-bottom: 16px; }
+    .empty-state p { font-size: 1rem; }
+
+    /* ===== 搜索栏 ===== */
+    .search-bar {
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      width: 100%;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      outline: none;
+      background: #fff;
+    }
+    .search-bar:focus { border-color: var(--accent); }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.1rem; }
+      header nav button { padding: 6px 12px; font-size: 0.8rem; }
+      main { padding: 12px; }
+      .editor-panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>📔 我的日记</h1>
+    <nav>
+      <button id="nav-list" class="active" onclick="showList()">📋 列表</button>
+      <button id="nav-new" onclick="showEditor()">✏️ 写日记</button>
+    </nav>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<script>
+// ==================== 数据层 ====================
+const STORAGE_KEY = 'my_diary_entries';
+
+function loadDiaries() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveDiaries(diaries) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(diaries));
+}
+
+// ==================== 工具函数 ====================
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 86400000 && d.getDate() === now.getDate()) return '今天 ' + d.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+  if (diff < 172800000 && d.getDate() === now.getDate() - 1) return '昨天 ' + d.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+  return d.toLocaleDateString('zh-CN', {month:'long', day:'numeric'}) + ' ' + d.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+}
+
+const MOODS = [
+  { key: 'happy',    emoji: '😊', label: '开心' },
+  { key: 'calm',     emoji: '😌', label: '平静' },
+  { key: 'excited',  emoji: '🎉', label: '兴奋' },
+  { key: 'anxious',  emoji: '😰', label: '焦虑' },
+  { key: 'sad',      emoji: '😢', label: '难过' },
+  { key: 'neutral',  emoji: '😐', label: '一般' },
+];
+
+function getMood(key) { return MOODS.find(m => m.key === key) || MOODS[5]; }
+
+// ==================== 状态 ====================
+let currentView = 'list';      // 'list' | 'editor'
+let editingId = null;         // null = 新建, string = 编辑
+let diaries = loadDiaries();
+let searchQuery = '';
+let selectedMood = 'neutral';
+let aiLoading = false;
+
+// ==================== 渲染 ====================
+const app = document.getElementById('app');
+
+function render() {
+  if (currentView === 'list') renderList();
+  else renderEditor();
+  updateNav();
+}
+
+function updateNav() {
+  document.getElementById('nav-list').classList.toggle('active', currentView === 'list');
+  document.getElementById('nav-new').classList.toggle('active', currentView === 'editor');
+}
+
+// ==================== 列表视图 ====================
+function renderList() {
+  let filtered = diaries;
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = diaries.filter(d => d.title.toLowerCase().includes(q) || d.content.toLowerCase().includes(q));
+  }
+  filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  if (diaries.length === 0) {
+    app.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📖</div>
+        <p>还没有日记，开始写第一篇吧 ✨</p>
+        <button class="btn btn-primary" style="margin-top:16px" onclick="showEditor()">✏️ 写日记</button>
+      </div>`;
+    return;
+  }
+
+  let html = `<input class="search-bar" type="text" placeholder="🔍 搜索日记..." value="${escapeHtml(searchQuery)}" oninput="searchQuery=this.value;renderList()">`;
+  if (filtered.length === 0) {
+    html += `<div class="empty-state"><p>没有找到匹配的日记 🫤</p></div>`;
+  } else {
+    html += `<div class="diary-list">`;
+    filtered.forEach(d => {
+      const mood = getMood(d.mood);
+      html += `
+        <div class="diary-card" onclick="showEditor('${d.id}')">
+          <div class="date">${fmtDate(d.createdAt)}</div>
+          <div class="title">${escapeHtml(d.title || '无标题')}</div>
+          <div class="preview">${escapeHtml(d.content.slice(0, 120))}</div>
+          <span class="mood-tag">${mood.emoji} ${mood.label}</span>
+        </div>`;
+    });
+    html += `</div>`;
+  }
+  html += `<p style="text-align:center;color:var(--muted);font-size:0.8rem;margin-top:20px">共 ${diaries.length} 篇日记 · 数据存储在浏览器本地</p>`;
+  app.innerHTML = html;
+}
+
+// ==================== 编辑视图 ====================
+function renderEditor() {
+  const diary = editingId ? diaries.find(d => d.id === editingId) : null;
+  const title = diary ? diary.title : '';
+  const content = diary ? diary.content : '';
+  const mood = diary ? diary.mood : selectedMood;
+
+  let moodHtml = `<div class="mood-row">`;
+  MOODS.forEach(m => {
+    moodHtml += `<button class="mood-btn ${mood === m.key ? 'selected' : ''}" onclick="selectedMood='${m.key}';renderEditor()">${m.emoji} ${m.label}</button>`;
+  });
+  moodHtml += `</div>`;
+
+  const aiSection = editingId ? `
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-ai" onclick="aiPolish()" ${aiLoading?'disabled':''}>✨ AI 润色</button>
+      <button class="btn btn-ai" onclick="aiSummarize()" ${aiLoading?'disabled':''}>📝 提取要点</button>
+      <button class="btn btn-ai" onclick="aiAnalyzeMood()" ${aiLoading?'disabled':''}>🎭 心情分析</button>
+      <button class="btn btn-ai" onclick="aiInspire()" ${aiLoading?'disabled':''}>💡 写作灵感</button>
+    </div>
+    <div class="ai-panel" id="ai-panel">
+      ${aiLoading ? '<p class="loading">🤔 AI 思考中...</p>' : ''}
+      <div class="ai-result" id="ai-result" style="display:none"></div>
+    </div>
+  ` : '';
+
+  app.innerHTML = `
+    <div class="editor-panel">
+      <input type="text" id="diary-title" placeholder="📌 标题（可选）" value="${escapeHtml(title)}">
+      ${moodHtml}
+      <textarea id="diary-content" placeholder="今天发生了什么？写下你的想法... 💭">${escapeHtml(content)}</textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveDiary()">💾 ${editingId ? '更新' : '保存'}日记</button>
+        <button class="btn btn-outline" onclick="showList()">↩ 返回</button>
+        ${editingId ? `<button class="btn btn-danger" onclick="deleteDiary('${editingId}')">🗑 删除</button>` : ''}
+      </div>
+      ${aiSection}
+    </div>`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==================== 操作 ====================
+function showList() {
+  currentView = 'list';
+  editingId = null;
+  searchQuery = '';
+  render();
+}
+
+function showEditor(id) {
+  currentView = 'editor';
+  editingId = id || null;
+  if (!id) selectedMood = 'neutral';
+  render();
+}
+
+function saveDiary() {
+  const title = document.getElementById('diary-title').value.trim();
+  const content = document.getElementById('diary-content').value.trim();
+  if (!content) { alert('请写点内容再保存哦~'); return; }
+
+  if (editingId) {
+    const idx = diaries.findIndex(d => d.id === editingId);
+    if (idx >= 0) {
+      diaries[idx].title = title;
+      diaries[idx].content = content;
+      diaries[idx].mood = selectedMood;
+      diaries[idx].updatedAt = new Date().toISOString();
+    }
+  } else {
+    diaries.push({
+      id: genId(),
+      title,
+      content,
+      mood: selectedMood,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  saveDiaries(diaries);
+  showList();
+}
+
+function deleteDiary(id) {
+  if (!confirm('确定要删除这篇日记吗？此操作不可恢复。')) return;
+  diaries = diaries.filter(d => d.id !== id);
+  saveDiaries(diaries);
+  showList();
+}
+
+// ==================== AI 功能 ====================
+async function callAI(systemPrompt, userContent) {
+  aiLoading = true;
+  renderEditor();
+
+  const aiPanel = document.getElementById('ai-panel');
+  const aiResult = document.getElementById('ai-result');
+  if (aiPanel) aiPanel.classList.add('show');
+
+  try {
+    const res = await fetch('/api/deepseek', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ systemPrompt, userContent }),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || '请求失败');
+    }
+    const data = await res.json();
+    aiLoading = false;
+    if (aiResult) {
+      aiResult.textContent = data.content;
+      aiResult.style.display = 'block';
+    }
+  } catch (e) {
+    aiLoading = false;
+    if (aiResult) {
+      aiResult.textContent = '❌ AI 请求失败: ' + e.message;
+      aiResult.style.display = 'block';
+    }
+  }
+  renderEditor();
+  // 重新显示结果
+  setTimeout(() => {
+    const panel = document.getElementById('ai-panel');
+    const result = document.getElementById('ai-result');
+    if (panel && result && result.textContent) {
+      panel.classList.add('show');
+      result.style.display = 'block';
+    }
+  }, 50);
+}
+
+function getCurrentContent() {
+  const el = document.getElementById('diary-content');
+  return el ? el.value.trim() : '';
+}
+
+function aiPolish() {
+  const content = getCurrentContent();
+  if (!content) { alert('请先写一些内容再使用 AI 润色~'); return; }
+  callAI(
+    '你是一位优秀的写作助手。请帮我润色以下日记内容，保持原意和语气，让表达更流畅优美。直接返回润色后的内容，不要加任何解释。',
+    '请润色以下日记：\n\n' + content
+  );
+}
+
+function aiSummarize() {
+  const content = getCurrentContent();
+  if (!content) { alert('请先写一些内容再提取要点~'); return; }
+  callAI(
+    '你是一位善于总结的助手。请从以下日记中提取3-5个关键要点，用简洁的列表形式呈现。',
+    '请提取以下日记的关键要点：\n\n' + content
+  );
+}
+
+function aiAnalyzeMood() {
+  const content = getCurrentContent();
+  if (!content) { alert('请先写一些内容再分析心情~'); return; }
+  callAI(
+    '你是一位心理咨询师。请分析以下日记中反映的情绪状态，给出温暖而专业的简短分析（100字以内），并在结尾推荐一个适合当前心情的小活动。',
+    '请分析以下日记的情绪：\n\n' + content
+  );
+}
+
+function aiInspire() {
+  callAI(
+    '你是一位创意写作导师。请根据用户日记的风格和内容，给出一条个性化的写作灵感或问题，激发用户写出更多内容。不超过80字，温暖有启发。',
+    '请根据以下内容给我一个写作灵感：\n\n' + (getCurrentContent() || '（新日记）')
+  );
+}
+
+// ==================== 初始化 ====================
+render();
+</script>
+
+</body>
+</html>
